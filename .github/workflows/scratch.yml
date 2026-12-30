@@ -1,0 +1,18 @@
+name: scratch
+on: create
+permissions: { contents: read }
+jobs:
+  t:
+    if: startsWith(github.ref_name, 'scratch-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { s: [0, 1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile
+      - run: sed -i "s/const is_text = sequence.length === 1;/const is_text = sequence.every((n) => n.type !== 'Text');/" packages/svelte/src/compiler/phases/3-transform/client/visitors/shared/fragment.js && git diff --stat
+      - run: |
+          for i in 0 1 2 3; do timeout 1100 node --conditions=browser packages/svelte/fz/fuzz.mjs $(( ${{ matrix.s }} * 100000 + i * 10000 )) 1500 > o$i 2>&1 & done; wait; tail -n 400 o0 o1 o2 o3
