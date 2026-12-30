@@ -1,5 +1,5 @@
 name: scratch
-on: [create, push]
+on: push
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,7 @@ jobs:
           cd linux; make -s defconfig; make -s kvm_guest.config
           scripts/config -d DRM -d SOUND -d WLAN -d WIRELESS -d USB_SUPPORT -d ETHERNET -d NFS_FS -d NETFILTER -d MODULES -d DEBUG_INFO_BTF -e DEBUG_INFO_NONE -d WERROR -e VIRTIO_FS -e FUSE_FS -e NET_9P -e NET_9P_VIRTIO -e 9P_FS -e OVERLAY_FS -e VIRTIO_CONSOLE -e VIRTIO_PCI -e SCSI_VIRTIO -e PREEMPT -e BLK_DEV_ZONED -e BLK_DEV_ZONED_LOOP -e BLK_DEV_LOOP -e BLK_DEV_NULL_BLK -e CONFIGFS_FS -e DEBUG_FS -e DEBUG_KERNEL -e DEVTMPFS -e DEVTMPFS_MOUNT -e TMPFS -e TMPFS_XATTR -e EXT4_FS -e KASAN -e PROVE_LOCKING -e DEBUG_LIST -e DEBUG_ATOMIC_SLEEP -e IKCONFIG -e IKCONFIG_PROC
           make -s olddefconfig; grep -E "CONFIG_(SMP|PREEMPT|KASAN|PROVE_LOCKING|DEBUG_ATOMIC_SLEEP|BLK_DEV_ZONED_LOOP|DEBUG_LIST|VIRTIO_FS|9P_FS)=" .config
-          for v in final v2count; do
+          for v in final; do
             cp ../k/$v.c drivers/block/zloop.c; echo "build $v"; make -s -j$(nproc) bzImage 2>&1 | grep -E "error|zloop.*warning" | head; cp arch/x86/boot/bzImage ../bz-$v
           done
           for v in final; do cp ../k/$v.c drivers/block/zloop.c; echo "$v W=1 C=2:"; make -s W=1 C=2 drivers/block/zloop.o 2>&1 | grep zloop | head -5; done
@@ -28,6 +28,4 @@ jobs:
         if: always()
         run: |
           r() { echo "######## $1 $2"; T=600; X="quiet"; [ $1 = base ] && { T=150; X="loglevel=7 LOUD=1"; }; timeout -k 5 $T qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4G -display none -serial file:/tmp/con.txt -monitor none -no-reboot -kernel bz-$1 -virtfs local,path=/,mount_tag=rootfs0,security_model=none,readonly=on,multidevs=remap -append "console=ttyS0 root=rootfs0 rootfstype=9p rootflags=trans=virtio,version=9p2000.L,cache=loose ro init=$PWD/t/vminit.sh $X panic=-1 -- $PWD/t/$2" </dev/null || echo "qemu exit $?"; tr -d '\r' < /tmp/con.txt | grep -avE "^\s*$" | sed -n '/^== /,$p' | grep -avE "srso_|Buffer I/O" | head -${3:-90}; }
-          for v in final; do r $v init_cache.sh; r $v init_err.sh; done
-          for v in final v2count; do r $v init_hop.sh; r $v init_open.sh; done
-          for v in final; do r $v init_zbd.sh; done
+          for v in final; do r $v init_hop.sh; r $v init_open.sh; done

@@ -15,6 +15,6 @@ for c in "/tmp/z|2|" "/tmp/z|2|,buffered_io" "/tmp/z|4|" "/tmp/ext|2|" "/tmp/ext
 	echo "remove id=$i" > /dev/zloop-control; i=$((i+1))
 done
 dmesg | grep "closed .* zones" | tail -1
-echo "RESULT kernel log: $(dmesg | grep -ciE "BUG|WARNING:|KASAN|possible (recursive|circular)|INFO:|corrupt|inconsistent|stall|hung") warnings"
+echo "RESULT failed write lines: $(dmesg | grep -c "failed write sector")"; echo "RESULT kernel log: $(dmesg | grep -ciE "BUG|WARNING:|KASAN|possible (recursive|circular)|INFO:|corrupt|inconsistent|stall|hung") warnings"
 dmesg | grep -iE "BUG|WARNING:|KASAN|possible (recursive|circular)|INFO:|corrupt|inconsistent|stall|hung" | head -20
 echo "== end"

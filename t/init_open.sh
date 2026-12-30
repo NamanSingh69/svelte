@@ -13,6 +13,6 @@ for o in "max_open_zones=2" "max_open_zones=2,buffered_io" "max_open_zones=4" "m
 	echo "remove id=$i" > /dev/zloop-control; i=$((i+1))
 done
 dmesg | grep -vE "zloop: (Module|Added)" | sed 's/^\[[^]]*\] //; s/[0-9]\+/N/g' | sort | uniq -c | sort -rn | grep -iE "zloop|BUG|WARN|KASAN|possible|corrupt" | head -8
-echo "RESULT kernel log: $(dmesg | grep -ciE "BUG|WARNING:|KASAN|possible (recursive|circular)|INFO:|corrupt|inconsistent|stall|hung") warnings"
+echo "RESULT failed write lines: $(dmesg | grep -c "failed write sector")"; echo "RESULT kernel log: $(dmesg | grep -ciE "BUG|WARNING:|KASAN|possible (recursive|circular)|INFO:|corrupt|inconsistent|stall|hung") warnings"
 dmesg | grep -iE "BUG|WARNING:|KASAN|possible (recursive|circular)|INFO:|corrupt|inconsistent|stall|hung" | head -20
 echo "== end"
